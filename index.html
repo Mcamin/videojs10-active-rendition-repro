@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Video.js 10: videoRenditions "active" vs the picture on screen</title>
+  <style>
+    body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; max-width: 980px; }
+    #player { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+    /* Fixed width (no max-width): the players cap ABR to the element size, so a narrow window must not shrink it. */
+    #player > :first-child { display: block; width: 640px; min-width: 640px; aspect-ratio: 16 / 9; background: #000; }
+    #player > :first-child video { width: 100%; height: 100%; }
+    table { border-collapse: collapse; font: 13px ui-monospace, monospace; }
+    td, th { padding: 2px 10px; border-bottom: 1px solid #ddd; text-align: right; }
+    td.kind { text-align: left; }
+    tr.active td { color: #b00; } tr.screen td { color: #060; } tr.note td { color: #555; font-style: italic; text-align: left; }
+    #summary { font-weight: 600; margin: 8px 0; }
+    button { margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Video.js 10: <code>active</code> rendition vs the rendition on screen</h1>
+  <p>
+    <code>@videojs/media</code> documents <code>activeVideoRendition</code> as the "video rendition currently playing".
+    This page logs, for each engine, when a rendition's <code>active</code> flag changes and when the picture on screen
+    actually changes (<code>videoHeight</code>; the height is also burned into the video).
+    The page throttles its own stream server: 500 kbit/s for the first 6 s, then no limit, so ABR switches up
+    while lower renditions are still buffered. No DevTools needed.
+  </p>
+  <p>
+    <button data-tag="hls-video">&lt;hls-video&gt; (SPF)</button>
+    <button data-tag="shaka-video">&lt;shaka-video&gt;</button>
+    <button data-tag="dash-video">&lt;dash-video&gt;</button>
+    <button data-tag="hlsjs-video">&lt;hlsjs-video&gt;</button>
+  </p>
+  <div id="summary">Pick an engine. Each run takes 25 s.</div>
+  <div id="player"></div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "videojs10-active-rendition-repro",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Reproduction: Video.js 10 videoRenditions 'active' vs the rendition actually on screen, per engine.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "gen-stream": "scripts/gen-stream.sh"
+  },
+  "dependencies": {
+    "@videojs/html": "10.8.0",
+    "@videojs/dash-video": "10.8.0",
+    "@videojs/hlsjs-video": "10.8.0",
+    "@videojs/shaka-video": "10.8.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.2"
+  }
+}
