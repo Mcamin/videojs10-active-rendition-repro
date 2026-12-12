@@ -2,12 +2,16 @@ import '@videojs/html/media/hls-video';
 import '@videojs/html/media/hlsjs-video';
 import '@videojs/html/media/dash-video';
 import '@videojs/html/media/shaka-video';
+// Shaka Player on its own, without Video.js: the same shaka-player version that
+// @videojs/shaka-video ships (5.2.4), to tell Shaka's behaviour from Video.js's mapping.
+import shaka from 'shaka-player';
 
 const SOURCES = {
   'hls-video': '/media/master.m3u8',
   'hlsjs-video': '/media/master.m3u8',
   'dash-video': '/media/manifest.mpd',
   'shaka-video': '/media/manifest.mpd',
+  'shaka-player': '/media/manifest.mpd',
 };
 const RUN_MS = 25_000;
 const SLOW_MS = 6_000;
@@ -27,7 +31,8 @@ async function run(tag) {
   nowLine.className = '';
   await throttle(500);
 
-  const media = document.createElement(tag);
+  const plainShaka = tag === 'shaka-player';
+  const media = document.createElement(plainShaka ? 'video' : tag);
   media.muted = true;
   media.autoplay = true;
   media.setAttribute('playsinline', '');
@@ -48,10 +53,18 @@ async function run(tag) {
       : `<td>${row.t} ms</td><td class="kind">${kind}</td><td>${height ?? '–'}p</td><td>${row.playhead.toFixed(2)} s</td>`;
   };
 
+  // Video.js media: the videoRenditions "active" flag. Plain Shaka: Shaka's own track.active
+  // (the signal @videojs/shaka-video maps to "active"), plus Shaka's mediaqualitychanged event,
+  // which reports the rendition that is actually rendered.
+  let player;
+  let shakaRendered;
   const activeHeight = () => {
+    if (plainShaka) return player?.getVideoTracks?.().find((t) => t.active)?.height;
     for (const r of media.videoRenditions ?? []) if (r.active) return r.height;
     return undefined;
   };
+  let lastRendered;
+  let renderedMismatchMs = 0;
   let lastActive;
   let lastShown;
   let mismatchMs = 0;
@@ -60,15 +73,20 @@ async function run(tag) {
     const now = performance.now();
     const a = activeHeight();
     const s = media.videoHeight || undefined;
-    if (a !== undefined && s !== undefined && a !== s && !media.paused) mismatchMs += now - lastTick;
+    const dt = now - lastTick;
+    if (a !== undefined && s !== undefined && a !== s && !media.paused) mismatchMs += dt;
     lastTick = now;
-    if (a !== lastActive) add('active', (lastActive = a), 'active');
+    if (plainShaka && shakaRendered !== undefined && s !== undefined && shakaRendered !== s && !media.paused) renderedMismatchMs += dt;
+    if (a !== lastActive) add(plainShaka ? 'active (Shaka track.active)' : 'active', (lastActive = a), 'active');
+    if (plainShaka && shakaRendered !== lastRendered) add('rendered (Shaka mediaqualitychanged)', (lastRendered = shakaRendered), 'rendered');
     if (s !== lastShown) add('on screen', (lastShown = s), 'screen');
+    if (plainShaka) results[tag].renderedMismatchMs = Math.round(renderedMismatchMs);
     // Live line: what Video.js reports as active vs what is decoded on screen right now.
     const differ = a !== undefined && s !== undefined && a !== s;
-    nowLine.textContent = `now: active ${a ?? '–'}p | on screen ${s ?? '–'}p${differ ? '  ← differ' : ''}`;
+    nowLine.textContent = `now: active ${a ?? '–'}p | on screen ${s ?? '–'}p${plainShaka ? ` | Shaka mediaqualitychanged ${shakaRendered ?? '–'}p` : ''}${differ ? '  ← differ' : ''}`;
     nowLine.className = differ ? 'mismatch' : '';
-    summary.textContent = `${tag}: "active" differed from the picture on screen for ${(mismatchMs / 1000).toFixed(1)} s so far`;
+    summary.textContent = `${tag}: "active" differed from the picture on screen for ${(mismatchMs / 1000).toFixed(1)} s so far`
+      + (plainShaka ? `; Shaka's mediaqualitychanged differed for ${(renderedMismatchMs / 1000).toFixed(1)} s` : '');
     results[tag].mismatchMs = Math.round(mismatchMs);
   }, 20));
   timers.push(setTimeout(async () => {
@@ -82,6 +100,18 @@ async function run(tag) {
     results[tag].done = true;
   }, RUN_MS));
 
+  if (plainShaka) {
+    shaka.polyfill.installAll();
+    player = new shaka.Player();
+    await player.attach(media);
+    player.configure({ streaming: { observeQualityChanges: true } });
+    player.addEventListener('mediaqualitychanged', (e) => {
+      if (e.mediaQuality?.contentType === 'video') shakaRendered = e.mediaQuality.height;
+    });
+    add(`started at 500 kbit/s, Shaka Player ${shaka.Player.version} without Video.js, src ${SOURCES[tag]}`, undefined, 'note');
+    await player.load(SOURCES[tag]);
+    return;
+  }
   media.src = SOURCES[tag];
   add(`started at 500 kbit/s, src ${SOURCES[tag]}`, undefined, 'note');
 }

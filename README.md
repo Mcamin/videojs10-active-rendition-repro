@@ -15,6 +15,11 @@ signals. Only some of those signals mean "on screen":
 | `<shaka-video>` | `variantchanged` / `adaptation` + `getVideoTracks()[].active` (the variant being streamed) |
 | `<hls-video>` (SPF) | `selectedVideoTrackId` (the ABR choice for loading) |
 
+The page also has **Shaka Player alone**: the same `shaka-player` 5.2.4 that `<shaka-video>` ships, without
+Video.js, on the same stream. It logs Shaka's own `track.active`, which Shaka documents as "the track being
+streamed (another track may be visible/audible in the buffer)", and Shaka's `mediaqualitychanged` event
+(with `streaming.observeQualityChanges`), which reports the rendition that is rendered.
+
 ## What the page does
 
 1. Pick an engine. The page plays a short synthetic stream (3 renditions: 144p, 216p, 288p; the height is burned
@@ -34,6 +39,8 @@ signals. Only some of those signals mean "on screen":
 | `<hls-video>` (SPF) | 2.1 s | `active` = 216p at playhead 1.93 s; 216p on screen at 4.00 s |
 | `<dash-video>` | 2.1 s | `active` = 288p at playhead 4.21 s; 288p on screen at 6.01 s (`active` follows dash.js's `QUALITY_CHANGE_RENDERED`, which fired early) |
 | `<hlsjs-video>` | 0.0 s | `active` follows the picture within ~20–40 ms |
+| Shaka Player alone: `track.active` | 9.9 s | same as `<shaka-video>`: 288p at playhead 8.08 s; on screen at 18.00 s |
+| Shaka Player alone: `mediaqualitychanged` | 0.0–0.1 s | 288p reported at playhead 18.04 s; on screen at 18.00 s |
 
 Exact numbers vary from run to run; the pattern does not.
 
