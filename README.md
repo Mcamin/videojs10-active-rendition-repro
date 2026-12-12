@@ -23,7 +23,8 @@ signals. Only some of those signals mean "on screen":
 2. The dev server throttles the stream to 500 kbit/s for the first 6 s, then removes the limit, so ABR switches
    while segments of other renditions are still buffered. No DevTools needed.
 3. Every 20 ms the page compares the `active` rendition's height with `videoHeight` (the decoded picture) and logs
-   each change with the playhead, plus the total time the two differed.
+   each change with the playhead, plus the total time the two differed. A live line under the buttons shows
+   `now: active …p | on screen …p` and turns red while the two differ.
 
 ## Example run (headless Chromium 159, Linux; same result at 1280 px and 520 px window width)
 

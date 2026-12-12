@@ -15,6 +15,9 @@
     td.kind { text-align: left; }
     tr.active td { color: #b00; } tr.screen td { color: #060; } tr.note td { color: #555; font-style: italic; text-align: left; }
     #summary { font-weight: 600; margin: 8px 0; }
+    #now { font: 600 18px ui-monospace, monospace; padding: 6px 10px; margin: 8px 0; border-radius: 4px; background: #e8f5e9; color: #1b5e20; width: fit-content; }
+    #now.mismatch { background: #c62828; color: #fff; }
+    #now:empty { display: none; }
     button { margin-right: 6px; }
   </style>
 </head>
@@ -34,6 +37,7 @@
     <button data-tag="hlsjs-video">&lt;hlsjs-video&gt;</button>
   </p>
   <div id="summary">Pick an engine. Each run takes 25 s.</div>
+  <div id="now"></div>
   <div id="player"></div>
   <script type="module" src="/main.js"></script>
 </body>

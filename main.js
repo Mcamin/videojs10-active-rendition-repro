@@ -15,6 +15,7 @@ const throttle = (kbps) => fetch(`/__throttle?kbps=${kbps}`, { cache: 'no-store'
 
 const results = (window.__results = {});
 const summary = document.getElementById('summary');
+const nowLine = document.getElementById('now');
 const playerBox = document.getElementById('player');
 let timers = [];
 
@@ -22,6 +23,8 @@ async function run(tag) {
   for (const t of timers) clearInterval(t), clearTimeout(t);
   timers = [];
   playerBox.replaceChildren();
+  nowLine.textContent = '';
+  nowLine.className = '';
   await throttle(500);
 
   const media = document.createElement(tag);
@@ -61,6 +64,10 @@ async function run(tag) {
     lastTick = now;
     if (a !== lastActive) add('active', (lastActive = a), 'active');
     if (s !== lastShown) add('on screen', (lastShown = s), 'screen');
+    // Live line: what Video.js reports as active vs what is decoded on screen right now.
+    const differ = a !== undefined && s !== undefined && a !== s;
+    nowLine.textContent = `now: active ${a ?? '–'}p | on screen ${s ?? '–'}p${differ ? '  ← differ' : ''}`;
+    nowLine.className = differ ? 'mismatch' : '';
     summary.textContent = `${tag}: "active" differed from the picture on screen for ${(mismatchMs / 1000).toFixed(1)} s so far`;
     results[tag].mismatchMs = Math.round(mismatchMs);
   }, 20));
