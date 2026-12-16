@@ -13,8 +13,16 @@ const SOURCES = {
   'shaka-video': '/media/manifest.mpd',
   'shaka-player': '/media/manifest.mpd',
 };
-const RUN_MS = 25_000;
-const SLOW_MS = 6_000;
+// Defaults fit the 48 s stream with 4 s segments; override for experiments:
+//   ?run=<ms>&slow=<ms>&kbps=<slow kbit/s>&fast=<kbit/s after the slow phase, 0 = unlimited>
+// The fast phase is limited (5 Mbit/s) on purpose: from an unlimited local server the body chunks arrive in
+// < 5 ms, and SPF's bandwidth estimator drops samples shorter than 5 ms, so <hls-video> never saw the
+// bandwidth go up and never switched up.
+const q = new URLSearchParams(location.search);
+const RUN_MS = Number(q.get('run') ?? 45_000);
+const SLOW_MS = Number(q.get('slow') ?? 8_000);
+const SLOW_KBPS = Number(q.get('kbps') ?? 500);
+const FAST_KBPS = Number(q.get('fast') ?? 5000);
 const throttle = (kbps) => fetch(`/__throttle?kbps=${kbps}`, { cache: 'no-store' });
 
 const results = (window.__results = {});
@@ -29,7 +37,7 @@ async function run(tag) {
   playerBox.replaceChildren();
   nowLine.textContent = '';
   nowLine.className = '';
-  await throttle(500);
+  await throttle(SLOW_KBPS);
 
   const plainShaka = tag === 'shaka-player';
   const media = document.createElement(plainShaka ? 'video' : tag);
@@ -90,8 +98,8 @@ async function run(tag) {
     results[tag].mismatchMs = Math.round(mismatchMs);
   }, 20));
   timers.push(setTimeout(async () => {
-    await throttle(0);
-    add('bandwidth limit removed (500 kbit/s → unlimited)', undefined, 'note');
+    await throttle(FAST_KBPS);
+    add(`bandwidth raised (${SLOW_KBPS} kbit/s → ${FAST_KBPS ? `${FAST_KBPS} kbit/s` : 'unlimited'})`, undefined, 'note');
   }, SLOW_MS));
   timers.push(setTimeout(() => {
     for (const t of timers) clearInterval(t);
@@ -108,14 +116,14 @@ async function run(tag) {
     player.addEventListener('mediaqualitychanged', (e) => {
       if (e.mediaQuality?.contentType === 'video') shakaRendered = e.mediaQuality.height;
     });
-    add(`started at 500 kbit/s, Shaka Player ${shaka.Player.version} without Video.js, src ${SOURCES[tag]}`, undefined, 'note');
+    add(`started at ${SLOW_KBPS} kbit/s, Shaka Player ${shaka.Player.version} without Video.js, src ${SOURCES[tag]}`, undefined, 'note');
     await player.load(SOURCES[tag]);
     return;
   }
   media.src = SOURCES[tag];
-  add(`started at 500 kbit/s, src ${SOURCES[tag]}`, undefined, 'note');
+  add(`started at ${SLOW_KBPS} kbit/s, src ${SOURCES[tag]}`, undefined, 'note');
 }
 
 for (const b of document.querySelectorAll('button[data-tag]')) b.addEventListener('click', () => run(b.dataset.tag));
-const auto = new URLSearchParams(location.search).get('engine');
+const auto = q.get('engine');
 if (auto && SOURCES[auto]) run(auto);
