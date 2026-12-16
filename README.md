@@ -4,6 +4,14 @@ A minimal reproduction for Video.js 10 (`@videojs/html` 10.8.0, the same code in
 
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/Mcamin/videojs10-active-rendition-repro)
 
+## Status
+
+- Reported upstream as [videojs/video.js#10017](https://github.com/videojs/video.js/issues/10017): open and
+  labelled `confirmed` (checked 16 Dec 2026).
+- 16 Dec 2026 ([#1](https://github.com/Mcamin/videojs10-active-rendition-repro/pull/1)): 48 s stream with 4 s
+  segments and the fast phase limited to 5 Mbit/s, so every engine, `<hls-video>` included, now switches up
+  reliably on StackBlitz as well as locally (see step 2 below).
+
 `@videojs/media` documents `activeVideoRendition` as the "video rendition currently playing, including when
 automatic ABR is selected". The media elements set each rendition's `active` flag from different engine
 signals. Only some of those signals mean "on screen":
